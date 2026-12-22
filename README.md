@@ -50,6 +50,18 @@ python -m streamlit run streamlit_app.py
 
 Open the local URL Streamlit prints, upload a JPG, JPEG, or PNG, and optionally describe the item's condition.
 
+## Try the sample images
+
+Use these images from the `images/` folder to try a few different items:
+
+| Sample | Image |
+| --- | --- |
+| Banana (organic waste) | ![Banana sample](images/banana.jpg) |
+| Plastic bottle | ![Bottle sample](images/bottle.jpg) |
+| Plastic item | ![Plastic sample](images/plastic.png) |
+
+Upload an image in the app and compare the recommendation for each item. The results depend on the knowledge base and local recycling rules.
+
 ## How it works
 
 1. Security checks screen the user note and agent inputs.
@@ -63,3 +75,7 @@ Open the local URL Streamlit prints, upload a JPG, JPEG, or PNG, and optionally 
 - **Knowledge base missing:** run `python build_db.py` from the project root.
 - **PyTorch unavailable:** use Python 3.11 or 3.12 and install a compatible PyTorch package. The app can start without it, but prompt-injection classification is disabled.
 - **Gemini errors:** check API key access, network connectivity, and quota.
+
+
+## Try it on 
+https://eccmsxsjdw8any4nekytyi.streamlit.app/
