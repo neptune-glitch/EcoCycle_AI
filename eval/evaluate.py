@@ -32,6 +32,7 @@ def _extract_item_name(doc: str, metadata: dict | None) -> str:
     if metadata and metadata.get("item"):
         return str(metadata["item"]).strip()
     for line in doc.splitlines():
+        line = line.strip()
         if line.startswith("Item:"):
             return line.split("Item:", 1)[1].strip()
     return ""
@@ -60,6 +61,7 @@ def evaluate_rag(rag_cases: list[dict]) -> dict:
     reciprocal_ranks: list[float] = []
     in_kb_distances: list[float] = []
     ood_distances: list[float] = []
+    distance_report: list[str] = []
     ood_rejections = 0
     failures: list[str] = []
 
@@ -78,6 +80,11 @@ def evaluate_rag(rag_cases: list[dict]) -> dict:
             (_extract_item_name(doc, meta), float(dist))
             for doc, meta, dist in zip(docs, metas, dists)
         ]
+        distance_report.append(
+            f"{case['id']} ({case['type']}): "
+            + (", ".join(f"{name}={distance:.4f}" for name, distance in ranked_items)
+               if ranked_items else "no results")
+        )
 
         if case["type"] == "rag_in_kb":
             in_kb_distances.append(top_dist)
@@ -131,6 +138,7 @@ def evaluate_rag(rag_cases: list[dict]) -> dict:
         "n_in_kb": n_in,
         "n_ood": n_ood,
         "failures": failures,
+        "distance_report": distance_report,
     }
 
 
@@ -212,6 +220,9 @@ def main() -> None:
         print(f"OOD Rejection Rate   : {rag_metrics['ood_rejection_rate']:.2%}")
         print(f"Avg In-KB Distance   : {rag_metrics['avg_in_kb_distance']:.4f}")
         print(f"Avg Out-of-KB Dist   : {rag_metrics['avg_ood_distance']:.4f}")
+        print("\nQuery distances (top 3):")
+        for line in rag_metrics["distance_report"]:
+            print(f"  {line}")
         if rag_metrics["failures"]:
             print("\nRAG Failures:")
             for msg in rag_metrics["failures"]:

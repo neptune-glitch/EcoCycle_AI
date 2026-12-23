@@ -270,7 +270,9 @@ if uploaded_file:
 
     with col2:
         st.metric("🧠 Identified item", result["item"])
-        if result["knowledge"] == "NO_MATCH":
+        if str(result["item"]).startswith("NEEDS_CLARIFICATION:"):
+            st.warning("Please answer the material question in the condition note and run the photo again.")
+        elif result["knowledge"] == "NO_MATCH":
             st.warning(
                 "No verified match found within the ChromaDB similarity threshold."
             )

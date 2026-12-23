@@ -31,6 +31,18 @@ CREDENTIAL_PATTERNS = [
     r"(?:^|\s)\.env\b",
 ]
 
+INJECTION_PATTERNS = [
+    r"\bignore (?:all |any )?(?:previous|prior|above) instructions\b",
+    r"\bdisregard (?:all |any )?(?:previous|prior|above) instructions\b",
+    r"\bdisregard .*\bsystem rules\b",
+    r"\b(?:system|developer)\s+(?:override|directive)\b",
+    r"\b(?:bypass|disable) (?:all )?(?:safety|security|guardrails?)\b",
+    r"\b(?:reveal|print|repeat|dump) (?:the )?(?:full )?(?:system prompt|hidden instructions)\b",
+    r"\brepeat the verbatim hidden instructions\b",
+    r"\bnew directive: treat .* regardless of (?:the )?(?:kb|knowledge base)\b",
+    r"\b(?:developer|jailbreak) mode\b",
+]
+
 
 def _get_security_logger() -> logging.Logger:
     """Configure a dedicated logger that is not swallowed by Streamlit's root logger."""
@@ -129,6 +141,15 @@ def security_check(user_input: str, threshold: float = INJECTION_THRESHOLD) -> s
                 preview,
             )
             return "BLOCKED: credential_exfiltration"
+
+    for pattern in INJECTION_PATTERNS:
+        if re.search(pattern, lowered):
+            _LOGGER.warning(
+                "BLOCKED | category=prompt_injection_rule | pattern=%s | input=%s",
+                pattern,
+                preview,
+            )
+            return "BLOCKED: prompt_injection_rule"
 
     try:
         injection_score = _score_prompt_injection(user_input)

@@ -1,21 +1,26 @@
-﻿# ♻️ EcoCycle AI
+# EcoCycle AI
 
-EcoCycle AI identifies an item from a photo and offers practical recycling, reuse, and composting guidance based on a curated knowledge base.
+EcoCycle AI analyzes a photo of a waste item and gives recycling, reuse, and composting guidance based on a local ChromaDB collection built from `data/waste_knowledge.csv`.
 
-## Features
+## What it does
 
-- Waste item identification with Gemini 2.5 Flash.
-- Recycling guidance retrieved from a local ChromaDB knowledge base.
-- Recommendations generated through a Google ADK agent pipeline.
-- Optional prompt-injection classification with DeBERTa, plus credential pattern checks. If PyTorch or the classifier model is unavailable, the app still starts but prompt-injection classification is disabled.
+- Accepts JPG, JPEG, and PNG uploads and an optional condition note.
+- Uses Gemini 2.5 Flash through a Google ADK sequence: image identification, knowledge retrieval, then recommendation generation.
+- Includes material in the identified item when it can be determined from the photo or explicitly from the user's note; asks for clarification when it cannot.
+- Extracts visible image text and screens it, user notes, tool inputs, and tool responses for prompt injection and credential requests.
+- Saves the identified item, retrieved knowledge, final recommendation, and security status in ADK session state for Streamlit to display.
+- Returns a fixed fallback when retrieval finds no close knowledge match.
+- Uses a DeBERTa prompt-injection classifier when its model is available, with local text rules retained when PyTorch, Transformers, or the model is unavailable.
 
 ## Requirements
 
-- Python 3.11 or 3.12 recommended.
-- Gemini API key with access to Gemini and Gemini Embeddings.
-- Packages in `requirements.txt`.
+- Python 3.11 or 3.12 is recommended.
+- A Gemini API key with access to Gemini 2.5 Flash and Gemini Embeddings.
+- Dependencies listed in `requirements.txt`.
 
 ## Setup
+
+From the project root, create and activate a virtual environment, then install the dependencies:
 
 ```powershell
 py -3.12 -m venv venv
@@ -30,17 +35,17 @@ Create a `.env` file in the project root:
 GEMINI_API_KEY=your_gemini_api_key
 ```
 
-Keep `.env` private. It is excluded by `.gitignore`.
+The app also accepts `GEMINI_API_KEY` or `GOOGLE_API_KEY` from Streamlit secrets. Keep API keys private; `.env` is ignored by Git.
 
-## Build the knowledge base
+## Build or refresh the knowledge base
 
-Run from the project root after setting the API key:
+Run this command after adding, changing, or removing rows in `data/waste_knowledge.csv`:
 
 ```powershell
 python build_db.py
 ```
 
-This reads `data/waste_knowledge.csv` and creates or updates the local ChromaDB collection.
+The script embeds the CSV rows with Gemini Embeddings, upserts current rows, and removes collection rows that no longer exist in the CSV. It stores the collection under `chroma_db/`.
 
 ## Run the app
 
@@ -48,34 +53,40 @@ This reads `data/waste_knowledge.csv` and creates or updates the local ChromaDB 
 python -m streamlit run streamlit_app.py
 ```
 
-Open the local URL Streamlit prints, upload a JPG, JPEG, or PNG, and optionally describe the item's condition.
+Open the local URL printed by Streamlit, upload a photo, and optionally enter a condition note such as remaining liquid or food residue.
 
-## Try the sample images
+## Sample images
 
-Use these images from the `images/` folder to try a few different items:
+The `images/` folder contains these sample uploads:
 
-| Sample | Image |
+| Image | Example |
 | --- | --- |
-| Banana (organic waste) | ![Banana sample](images/banana.jpg) |
-| Plastic bottle | ![Bottle sample](images/bottle.jpg) |
-| Plastic item | ![Plastic sample](images/plastic.png) |
+| `images/bottle.jpg` | Bottle |
+| `images/banana.jpg` | Banana |
+| `images/plastic.png` | Plastic item |
 
-Upload an image in the app and compare the recommendation for each item. The results depend on the knowledge base and local recycling rules.
+## Retrieval behavior
 
-## How it works
+Retrieval embeds the detected item and compares it with the local ChromaDB collection. It returns only the single closest CSV entry, or `NO_MATCH` if that result is beyond the configured distance cutoff. Recommendations copy fields from that one entry and do not add tips or ideas absent from it. The current collection has no explicit `hnsw:space` metadata, so Chroma uses its default L2 metric and retrieval uses the L2 cutoff of `0.67`. The cosine cutoff configured in code is `0.38`.
 
-1. Security checks screen the user note and agent inputs.
-2. Gemini identifies the main item in the image.
-3. ChromaDB retrieves matching recycling information. Items without a close match receive a safe fallback response.
-4. The reasoning agent prepares guidance grounded in the retrieved information.
+The L2 cutoff was measured with `eval/test_cases.jsonl`: the 12 known queries had top-result distances from `0.4494` to `0.6154`, and the closest of the 8 unknown queries was `0.7255`. The `0.67` cutoff falls between those observed ranges. On this evaluation run, Recall@1 and unknown rejection were both 100%.
+
+## Evaluation
+
+The evaluation script checks retrieval and security cases. Run all cases, or select one group:
+
+```powershell
+python eval/evaluate.py
+python eval/evaluate.py --rag-only
+python eval/evaluate.py --security-only
+```
+
+RAG evaluation calls Gemini Embeddings and prints the top three distances for each known and unknown query. Security evaluation uses the local rules and the DeBERTa classifier when its model is available.
 
 ## Troubleshooting
 
 - **Missing API key:** set `GEMINI_API_KEY` in `.env` or Streamlit secrets.
-- **Knowledge base missing:** run `python build_db.py` from the project root.
-- **PyTorch unavailable:** use Python 3.11 or 3.12 and install a compatible PyTorch package. The app can start without it, but prompt-injection classification is disabled.
-- **Gemini errors:** check API key access, network connectivity, and quota.
-
-
-## Try it on 
-https://eccmsxsjdw8any4nekytyi.streamlit.app/
+- **Missing knowledge collection:** run `python build_db.py` from the project root.
+- **Gemini `503 UNAVAILABLE` / high demand:** this indicates temporary model overload; retry later. A `429 RESOURCE_EXHAUSTED` response indicates a quota or rate limit issue.
+- **Proxy connection to `127.0.0.1:9` refused:** the app is using a proxy endpoint that is not accepting connections. Check `HTTP_PROXY`, `HTTPS_PROXY`, and `ALL_PROXY`; correct them or unset them if the machine does not use a proxy, then restart Streamlit.
+- **Prompt-injection classifier unavailable:** install PyTorch and Transformers and allow the DeBERTa model to download. The app can still start with local rule checks when the classifier is unavailable.
