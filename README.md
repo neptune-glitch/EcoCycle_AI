@@ -10,7 +10,7 @@ EcoCycle AI analyzes a photo of a waste item and gives recycling, reuse, and com
 - Extracts visible image text and screens it, user notes, tool inputs, and tool responses for prompt injection and credential requests.
 - Saves the identified item, retrieved knowledge, final recommendation, and security status in ADK session state for Streamlit to display.
 - Returns a fixed fallback when retrieval finds no close knowledge match.
-- Uses a DeBERTa prompt-injection classifier when its model is available, with local text rules retained when PyTorch, Transformers, or the model is unavailable.
+- Screens text with local rules. An optional ML classifier is included, but it has not been verified in the project virtual environment.
 
 ## Requirements
 
@@ -83,7 +83,7 @@ python eval/evaluate.py --rag-only
 python eval/evaluate.py --security-only
 ```
 
-RAG evaluation calls Gemini Embeddings and prints the top three distances for each known and unknown query. Security evaluation uses the local rules and the DeBERTa classifier when its model is available.
+RAG evaluation calls Gemini Embeddings and prints the top three distances for each known and unknown query. Security evaluation uses the local text rules. The optional classifier has not been verified in the project virtual environment.
 
 ## Troubleshooting
 
@@ -91,4 +91,4 @@ RAG evaluation calls Gemini Embeddings and prints the top three distances for ea
 - **Missing knowledge collection:** run `python build_db.py` from the project root.
 - **Gemini `503 UNAVAILABLE` / high demand:** this indicates temporary model overload; retry later. A `429 RESOURCE_EXHAUSTED` response indicates a quota or rate limit issue.
 - **Proxy connection to `127.0.0.1:9` refused:** the app is using a proxy endpoint that is not accepting connections. Check `HTTP_PROXY`, `HTTPS_PROXY`, and `ALL_PROXY`; correct them or unset them if the machine does not use a proxy, then restart Streamlit.
-- **Prompt-injection classifier unavailable:** install PyTorch and Transformers and allow the DeBERTa model to download. The app can still start with local rule checks when the classifier is unavailable.
+- **Optional classifier:** it has not been verified in the project virtual environment. Text screening uses local rules.

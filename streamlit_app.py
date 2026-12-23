@@ -160,8 +160,8 @@ with st.sidebar:
     st.write(
         """
 EcoCycle AI uses a **Google ADK multi-agent pipeline**
-(Vision → ChromaDB RAG → Reasoning) protected by a
-**DeBERTa-v3 prompt-injection guardrail**.
+(Vision → ChromaDB RAG → Reasoning) with text-rule security screening.
+An optional classifier is included but has not been verified in this environment.
 """
     )
 
