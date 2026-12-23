@@ -5,3 +5,4 @@ chroma_db/
 security_trace.log
 .venv/
 venv/
+agents/.adk/

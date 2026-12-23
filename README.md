@@ -67,9 +67,11 @@ The `images/` folder contains these sample uploads:
 
 ## Retrieval behavior
 
-Retrieval embeds the detected item and compares it with the local ChromaDB collection. It returns only the single closest CSV entry, or `NO_MATCH` if that result is beyond the configured distance cutoff. Recommendations copy fields from that one entry and do not add tips or ideas absent from it. The current collection has no explicit `hnsw:space` metadata, so Chroma uses its default L2 metric and retrieval uses the L2 cutoff of `0.67`. The cosine cutoff configured in code is `0.38`.
+Retrieval embeds the detected item and compares it with the local ChromaDB collection. It returns only the single closest CSV entry, or `NO_MATCH` if that result is beyond the configured distance cutoff. Recommendations copy fields from that one entry and do not add tips or ideas absent from it. A fresh collection created by `build_db.py` uses cosine distance and a cutoff of `0.335`. For an existing collection, retrieval uses its `hnsw:space` metadata; collections without that metadata use ChromaDB's default L2 metric and the L2 cutoff of `0.67`.
 
-The L2 cutoff was measured with `eval/test_cases.jsonl`: the 12 known queries had top-result distances from `0.4494` to `0.6154`, and the closest of the 8 unknown queries was `0.7255`. The `0.67` cutoff falls between those observed ranges. On this evaluation run, Recall@1 and unknown rejection were both 100%.
+### Current retrieval results
+
+`python eval/evaluate.py --rag-only` evaluated 12 known and 8 unknown text queries with the cosine cutoff of `0.335`: Recall@1 was 100%, MRR@3 was 1.0000, and unknown rejection was 100%. These are the same text queries used to choose the cutoff, so this is not a held-out test and does not measure image-identification accuracy.
 
 ## Evaluation
 

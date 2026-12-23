@@ -172,7 +172,7 @@ EcoCycle AI uses a **Google ADK multi-agent pipeline**
 1. **Security Check**
 2. **Image Identification**
 3. **Recycling Guidance Lookup**
-4. **Personalized Recommendation**
+4. **Recycling Recommendation**
 """
     )
 

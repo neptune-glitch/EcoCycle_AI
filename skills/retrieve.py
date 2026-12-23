@@ -2,9 +2,15 @@ import chromadb
 from google import genai
 from google.genai import types
 
-from build_db import CHROMA_PATH, COLLECTION_NAME, EMBEDDING_MODEL, get_gemini_api_key
+from build_db import (
+    CHROMA_PATH,
+    COLLECTION_NAME,
+    EMBEDDING_MODEL,
+    build_knowledge_base,
+    get_gemini_api_key,
+)
 
-DEFAULT_COSINE_DISTANCE_THRESHOLD = 0.38
+DEFAULT_COSINE_DISTANCE_THRESHOLD = 0.335
 # Calibration on eval/test_cases.jsonl: max in-KB top-1 distance was 0.6146,
 # and min out-of-KB top-1 distance was 0.7241. The midpoint rounds to 0.67.
 DEFAULT_L2_DISTANCE_THRESHOLD = 0.67
@@ -13,12 +19,24 @@ DEFAULT_L2_DISTANCE_THRESHOLD = 0.67
 def _get_collection():
     chroma_client = chromadb.PersistentClient(path=CHROMA_PATH)
     try:
-        return chroma_client.get_collection(COLLECTION_NAME)
-    except Exception as exc:
+        collection = chroma_client.get_collection(COLLECTION_NAME)
+    except Exception:
+        collection = None
+
+    if collection is None or collection.count() == 0:
+        build_knowledge_base(
+            chroma_path=CHROMA_PATH,
+            collection_name=COLLECTION_NAME,
+        )
+        collection = chroma_client.get_collection(COLLECTION_NAME)
+
+    if collection.count() == 0:
         raise RuntimeError(
-            f"ChromaDB collection '{COLLECTION_NAME}' not found at '{CHROMA_PATH}'. "
-            "Run `python build_db.py` first."
-        ) from exc
+            f"ChromaDB collection '{COLLECTION_NAME}' is empty after building "
+            f"from the knowledge CSV at '{CHROMA_PATH}'."
+        )
+
+    return collection
 
 
 def _resolve_distance_threshold(collection, override: float | None) -> float:
