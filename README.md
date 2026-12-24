@@ -92,3 +92,6 @@ RAG evaluation calls Gemini Embeddings and prints the top three distances for ea
 - **Gemini `503 UNAVAILABLE` / high demand:** this indicates temporary model overload; retry later. A `429 RESOURCE_EXHAUSTED` response indicates a quota or rate limit issue.
 - **Proxy connection to `127.0.0.1:9` refused:** the app is using a proxy endpoint that is not accepting connections. Check `HTTP_PROXY`, `HTTPS_PROXY`, and `ALL_PROXY`; correct them or unset them if the machine does not use a proxy, then restart Streamlit.
 - **Optional classifier:** it has not been verified in the project virtual environment. Text screening uses local rules.
+
+## Try this 
+https://eccmsxsjdw8any4nekytyi.streamlit.app/
