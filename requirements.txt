@@ -5,7 +5,4 @@ streamlit
 pandas
 python-dotenv
 Pillow
-torch
-transformers
-sentencepiece
 pydantic
